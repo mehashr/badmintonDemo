@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>ShuttleTrack — Badminton TMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Barlow:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080d15;--s1:#0d1520;--s2:#111d2e;--s3:#162338;--s4:#1c2e48;
+  --border:#1e3352;--border2:#243d5c;
+  --yellow:#f5c518;--yellow2:#e6b000;--yellow-dim:rgba(245,197,24,.12);
+  --blue:#2d7dd2;--blue2:#3b8fe8;--cyan:#0ab4cc;
+  --green:#0fba81;--red:#e8394a;--orange:#f07020;
+  --text:#dce8f5;--text2:#8aabcc;--muted:#4a6880;
+  --sans:'Barlow',sans-serif;--cond:'Barlow Condensed',sans-serif;--mono:'JetBrains Mono',monospace;
+  --radius:12px;
+}
+html{height:100%;overflow:hidden;}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--sans);
+  height:100%;display:flex;flex-direction:column;
+  max-width:480px;margin:0 auto;
+  position:relative;overflow:hidden;
+  box-shadow:0 0 80px rgba(0,0,0,.8);
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(rgba(45,125,210,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(45,125,210,.03) 1px,transparent 1px);
+  background-size:32px 32px;pointer-events:none;
+}
+
+/* ── AUTH SCREEN ── */
+#auth-screen{
+  position:fixed;inset:0;z-index:200;
+  background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:32px;animation:fadeup .4s ease;
+}
+.auth-logo{width:72px;height:72px;background:var(--yellow);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:20px;box-shadow:0 0 40px rgba(245,197,24,.4);}
+.auth-title{font-family:var(--cond);font-size:40px;font-weight:800;color:var(--yellow);letter-spacing:2px;margin-bottom:4px;}
+.auth-sub{font-size:13px;color:var(--muted);margin-bottom:40px;letter-spacing:.5px;}
+.auth-cards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;}
+.auth-card{
+  background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;gap:16px;
+}
+.auth-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.auth-card.admin-card:hover{border-color:rgba(245,197,24,.5);background:rgba(245,197,24,.06);}
+.auth-card.viewer-card:hover{border-color:rgba(45,125,210,.5);background:rgba(45,125,210,.06);}
+.auth-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.auth-icon.admin{background:var(--yellow-dim);border:1px solid rgba(245,197,24,.3);}
+.auth-icon.viewer{background:rgba(45,125,210,.12);border:1px solid rgba(45,125,210,.3);}
+.auth-role{font-family:var(--cond);font-size:20px;font-weight:800;letter-spacing:.5px;margin-bottom:3px;}
+.auth-role.admin{color:var(--yellow);}
+.auth-role.viewer{color:var(--blue2);}
+.auth-desc{font-size:12px;color:var(--muted);line-height:1.4;}
+.auth-badge{margin-left:auto;padding:4px 10px;border-radius:6px;font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:1px;flex-shrink:0;}
+.auth-badge.admin{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(245,197,24,.3);}
+.auth-badge.viewer{background:rgba(45,125,210,.1);color:var(--blue2);border:1px solid rgba(45,125,210,.3);}
+
+/* ── APP SHELL ── */
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;overflow:hidden;}
+
+/* ── TOP BAR ── */
+.top-bar{background:var(--s1);border-bottom:1px solid var(--border);padding:12px 16px 0;flex-shrink:0;}
+.top-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.app-logo{width:32px;height:32px;background:var(--yellow);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 0 16px rgba(245,197,24,.4);}
+.app-name{font-family:var(--cond);font-size:22px;font-weight:800;letter-spacing:1px;color:var(--yellow);flex:1;}
+.role-badge{padding:4px 10px;border-radius:20px;font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;}
+.role-badge.admin{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(245,197,24,.4);}
+.role-badge.viewer{background:rgba(45,125,210,.1);color:var(--blue2);border:1px solid rgba(45,125,210,.4);}
+.role-badge:hover{opacity:.8;}
+.live-dot{width:8px;height:8px;background:var(--red);border-radius:50%;animation:livepulse 1.4s infinite;box-shadow:0 0 8px var(--red);}
+@keyframes livepulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.live-count{font-family:var(--mono);font-size:11px;color:var(--red);}
+.live-indicator{display:flex;align-items:center;gap:4px;}
+
+/* ── TOURNAMENT STRIP ── */
+.tournament-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none;}
+.tournament-strip::-webkit-scrollbar{display:none;}
+.t-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:var(--s2);cursor:pointer;white-space:nowrap;font-family:var(--cond);font-size:13px;font-weight:600;letter-spacing:.5px;transition:all .2s;flex-shrink:0;}
+.t-chip.active{background:var(--yellow);color:#000;border-color:var(--yellow);box-shadow:0 4px 16px rgba(245,197,24,.3);}
+.t-chip .t-dot{width:6px;height:6px;border-radius:50%;}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.content::-webkit-scrollbar{width:3px;}
+.content::-webkit-scrollbar-thumb{background:var(--border);}
+
+/* ── INNER TABS ── */
+.inner-tabs{display:flex;background:var(--s1);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
+.inner-tab{flex:1;padding:11px 4px;font-family:var(--cond);font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:none;border:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+.inner-tab:hover{color:var(--text2);}
+.inner-tab.active{color:var(--yellow);border-bottom-color:var(--yellow);}
+
+/* ── PAGE ── */
+.page{display:none;animation:fadeup .25s ease;}
+.page.active{display:block;}
+@keyframes fadeup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── SECTION HEADER ── */
+.sec-head{padding:14px 16px 8px;font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:60px 24px;color:var(--muted);}
+.empty-icon{font-size:52px;margin-bottom:16px;opacity:.5;}
+.empty-title{font-family:var(--cond);font-size:22px;font-weight:700;letter-spacing:.5px;margin-bottom:8px;color:var(--text2);}
+.empty-desc{font-size:13px;line-height:1.6;}
+
+/* ── MATCH CARD ── */
+.match-card{margin:0 12px 8px;background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .2s,transform .15s;cursor:pointer;}
+.match-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.match-card.live-card{border-color:rgba(232,57,74,.35);}
+.match-card.live-card:hover{border-color:var(--red);}
+.card-header{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--s2);}
+.card-header .court{font-family:var(--mono);font-size:10px;color:var(--text2);flex:1;}
+.live-badge{background:var(--red);color:#fff;font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:1.5px;padding:2px 8px;border-radius:4px;animation:livepulse 1.4s infinite;}
+.scheduled-badge{font-family:var(--mono);font-size:10px;color:var(--muted);}
+.finished-badge{font-family:var(--cond);font-size:10px;color:var(--green);font-weight:700;letter-spacing:.5px;}
+.round-tag{font-family:var(--cond);font-size:10px;color:var(--muted);letter-spacing:.5px;}
+.fav-btn{font-size:14px;cursor:pointer;transition:color .15s;background:none;border:none;padding:0;line-height:1;}
+.del-btn{font-size:13px;cursor:pointer;background:none;border:none;padding:2px 4px;color:var(--red);opacity:.6;transition:opacity .2s;border-radius:4px;}
+.del-btn:hover{opacity:1;background:rgba(232,57,74,.1);}
+.card-body{padding:12px 14px;display:flex;align-items:center;}
+.player-side{flex:1;display:flex;align-items:center;gap:10px;}
+.player-side.right{flex-direction:row-reverse;}
+.p-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-size:14px;font-weight:800;flex-shrink:0;}
+.p-name{font-family:var(--cond);font-size:15px;font-weight:700;letter-spacing:.3px;}
+.p-rank{font-family:var(--mono);font-size:10px;color:var(--muted);}
+.player-side.right .p-info{text-align:right;}
+.score-center{display:flex;flex-direction:column;align-items:center;padding:0 14px;flex-shrink:0;}
+.score-main{font-family:var(--cond);font-size:32px;font-weight:800;letter-spacing:3px;color:var(--yellow);line-height:1;transition:all .3s;}
+.score-main.updated{color:#fff;text-shadow:0 0 20px var(--yellow);}
+.score-set{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px;letter-spacing:1px;}
+
+/* ── HOME HERO ── */
+.home-hero{margin:12px;background:linear-gradient(135deg,var(--s2),var(--s3));border:1px solid var(--border);border-radius:14px;padding:24px;text-align:center;position:relative;overflow:hidden;}
+.home-hero::after{content:'🏸';position:absolute;right:-10px;bottom:-10px;font-size:100px;opacity:.05;line-height:1;}
+.home-hero-title{font-family:var(--cond);font-size:32px;font-weight:800;color:var(--yellow);letter-spacing:1px;margin-bottom:6px;}
+.home-hero-sub{font-size:13px;color:var(--muted);line-height:1.6;}
+
+/* ── ADMIN FAB ── */
+.admin-fab{
+  position:fixed;bottom:80px;right:16px;z-index:50;
+  width:52px;height:52px;border-radius:50%;
+  background:var(--yellow);color:#000;
+  border:none;cursor:pointer;
+  font-size:26px;line-height:1;
+  box-shadow:0 4px 20px rgba(245,197,24,.5);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .2s,box-shadow .2s;
+}
+.admin-fab:hover{transform:scale(1.1);box-shadow:0 6px 28px rgba(245,197,24,.6);}
+.admin-fab:active{transform:scale(.95);}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{background:var(--s1);border-top:1px solid var(--border);display:flex;flex-shrink:0;position:relative;z-index:20;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;background:none;border:none;cursor:pointer;color:var(--muted);transition:all .2s;font-family:var(--cond);font-size:11px;font-weight:600;letter-spacing:.5px;gap:3px;}
+.nav-btn:hover{color:var(--text2);}
+.nav-btn.active{color:var(--yellow);}
+.nav-icon{font-size:20px;line-height:1;transition:transform .2s;}
+.nav-btn.active .nav-icon{transform:scale(1.15);}
+.nav-indicator{position:absolute;top:0;left:0;height:2px;background:var(--yellow);border-radius:0 0 4px 4px;transition:all .3s cubic-bezier(.4,0,.2,1);box-shadow:0 0 12px rgba(245,197,24,.5);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.8);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--s1);border:1px solid var(--border2);border-radius:20px 20px 0 0;width:100%;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);max-height:90vh;overflow-y:auto;}
+.modal-overlay.open .modal{transform:none;}
+.modal::-webkit-scrollbar{width:3px;}
+.modal::-webkit-scrollbar-thumb{background:var(--border);}
+.modal-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 0;}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.modal-title{font-family:var(--cond);font-size:22px;font-weight:800;letter-spacing:.5px;flex:1;}
+.modal-close{width:28px;height:28px;border-radius:50%;background:var(--s3);border:none;cursor:pointer;color:var(--text2);font-size:14px;display:flex;align-items:center;justify-content:center;}
+.modal-body{padding:16px 20px 40px;}
+
+/* ── FORM STYLES ── */
+.form-group{margin-bottom:16px;}
+.form-label{font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;display:block;}
+.form-input,.form-select{
+  width:100%;padding:12px 14px;
+  background:var(--s2);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-family:var(--sans);font-size:14px;
+  transition:border-color .2s;outline:none;
+}
+.form-input:focus,.form-select:focus{border-color:var(--yellow);}
+.form-select{appearance:none;cursor:pointer;}
+.form-select option{background:var(--s1);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-divider{height:1px;background:var(--border);margin:20px 0;}
+
+/* ── BUTTONS ── */
+.btn{padding:12px 20px;border-radius:10px;border:none;cursor:pointer;font-family:var(--cond);font-size:16px;font-weight:700;letter-spacing:.5px;transition:all .2s;width:100%;}
+.btn-primary{background:var(--yellow);color:#000;box-shadow:0 4px 16px rgba(245,197,24,.3);}
+.btn-primary:hover{background:var(--yellow2);transform:translateY(-1px);}
+.btn-danger{background:rgba(232,57,74,.15);color:var(--red);border:1px solid rgba(232,57,74,.4);}
+.btn-danger:hover{background:rgba(232,57,74,.25);}
+.btn-ghost{background:var(--s2);color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);}
+
+/* ── MATCH DETAIL MODAL ── */
+.score-display{text-align:center;padding:20px 0 16px;}
+.score-big{font-family:var(--cond);font-size:64px;font-weight:800;color:var(--yellow);letter-spacing:6px;line-height:1;}
+.score-names{display:flex;justify-content:space-between;font-family:var(--cond);font-size:16px;font-weight:700;color:var(--text2);margin-top:8px;padding:0 8px;}
+.sets-detail{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-top:16px;}
+.sets-title{font-family:var(--cond);font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:10px;}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);}
+.set-row:last-child{border-bottom:none;}
+.set-label{font-family:var(--mono);font-size:11px;color:var(--muted);}
+.set-score{font-family:var(--cond);font-size:18px;font-weight:700;}
+.set-score .win{color:var(--yellow);}
+.score-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.score-btn{padding:14px 10px;border-radius:10px;border:1px solid var(--border);background:var(--s2);font-family:var(--cond);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;text-align:center;}
+.score-btn.p1{border-color:rgba(45,125,210,.4);color:var(--blue2);}
+.score-btn.p1:hover{background:rgba(45,125,210,.15);}
+.score-btn.p2{border-color:rgba(10,180,204,.4);color:var(--cyan);}
+.score-btn.p2:hover{background:rgba(10,180,204,.15);}
+.admin-section-title{font-family:var(--cond);font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+
+/* ── STANDINGS ── */
+.st-header{display:grid;grid-template-columns:36px 1fr 38px 38px 38px 38px;padding:8px 12px;font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);}
+.st-row{display:grid;grid-template-columns:36px 1fr 38px 38px 38px 38px;padding:11px 12px;background:var(--s1);border:1px solid var(--border);border-radius:10px;margin-bottom:4px;align-items:center;cursor:pointer;transition:border-color .2s;}
+.st-row:hover{border-color:var(--border2);}
+.st-row.top1{border-color:rgba(245,197,24,.4);}
+.st-row.top2{border-color:rgba(192,192,200,.3);}
+.st-row.top3{border-color:rgba(205,127,50,.3);}
+.st-pos{font-family:var(--cond);font-size:18px;font-weight:800;text-align:center;color:var(--muted);}
+.st-row.top1 .st-pos{color:var(--yellow);}
+.st-row.top2 .st-pos{color:#c0c0c8;}
+.st-row.top3 .st-pos{color:#cd7f32;}
+.st-pinfo{display:flex;align-items:center;gap:8px;}
+.st-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-size:11px;font-weight:800;}
+.st-name{font-family:var(--cond);font-size:13px;font-weight:700;}
+.st-stat{font-family:var(--mono);font-size:12px;text-align:center;color:var(--text2);}
+.st-stat.w{color:var(--green);}
+.st-stat.l{color:var(--red);}
+.st-stat.p{color:var(--yellow);font-weight:500;}
+
+/* ── BRACKET ── */
+.bracket-scroll{overflow-x:auto;padding:16px 12px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.bracket-grid{display:flex;gap:28px;align-items:flex-start;min-width:540px;}
+.round-title{font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px;text-align:center;}
+.b-match{background:var(--s1);border:1px solid var(--border);border-radius:10px;margin-bottom:20px;overflow:hidden;width:156px;cursor:pointer;transition:border-color .2s;}
+.b-match:hover{border-color:var(--border2);}
+.b-match.live-bm{border-color:rgba(232,57,74,.4);}
+.b-player{display:flex;align-items:center;gap:7px;padding:8px 10px;font-family:var(--cond);font-size:12px;font-weight:600;border-bottom:1px solid var(--border);}
+.b-player:last-child{border-bottom:none;}
+.b-player.winner{background:rgba(245,197,24,.08);color:var(--yellow);}
+.b-player.loser{color:var(--muted);}
+.b-seed{width:18px;height:18px;border-radius:4px;background:var(--s3);font-family:var(--mono);font-size:9px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0;}
+.b-score{margin-left:auto;font-family:var(--mono);font-size:12px;}
+.b-player.winner .b-score{color:var(--yellow);}
+
+/* ── INFO CARD ── */
+.info-hero{margin:12px;background:linear-gradient(135deg,var(--s2),var(--s3));border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;}
+.info-hero::after{content:'🏸';position:absolute;right:-10px;top:-10px;font-size:80px;opacity:.06;}
+.info-hero h2{font-family:var(--cond);font-size:26px;font-weight:800;letter-spacing:1px;color:var(--yellow);margin-bottom:6px;}
+.info-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.meta-pill{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:20px;background:var(--s1);border:1px solid var(--border);font-family:var(--cond);font-size:12px;font-weight:600;color:var(--text2);}
+.stat-row{margin:0 12px 8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.stat-box{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:14px 10px;text-align:center;}
+.stat-num{font-family:var(--cond);font-size:28px;font-weight:800;color:var(--yellow);}
+.stat-label{font-family:var(--cond);font-size:11px;color:var(--muted);letter-spacing:.5px;margin-top:2px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:#000;font-family:var(--cond);font-size:13px;font-weight:700;letter-spacing:.5px;padding:10px 20px;border-radius:20px;z-index:999;transition:transform .3s cubic-bezier(.4,0,.2,1);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* ── CONFIRM DIALOG ── */
+.confirm-overlay{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .2s;}
+.confirm-overlay.open{opacity:1;pointer-events:all;}
+.confirm-box{background:var(--s1);border:1px solid var(--border2);border-radius:16px;padding:28px 24px;width:100%;max-width:320px;text-align:center;}
+.confirm-icon{font-size:40px;margin-bottom:12px;}
+.confirm-title{font-family:var(--cond);font-size:22px;font-weight:800;color:var(--red);margin-bottom:8px;}
+.confirm-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:24px;}
+.confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+</style>
+</head>
+<body>
+
+<!-- ════ AUTH SCREEN ════ -->
+<div id="auth-screen">
+  <div class="auth-logo">🏸</div>
+  <div class="auth-title">SHUTTLETRACK</div>
+  <div class="auth-sub">Badminton Tournament Manager</div>
+  <div class="auth-cards">
+    <div class="auth-card admin-card" onclick="login('admin')">
+      <div class="auth-icon admin">👑</div>
+      <div style="flex:1">
+        <div class="auth-role admin">Admin</div>
+        <div class="auth-desc">Create fixtures, manage scores, delete matches</div>
+      </div>
+      <div class="auth-badge admin">FULL ACCESS</div>
+    </div>
+    <div class="auth-card viewer-card" onclick="login('viewer')">
+      <div class="auth-icon viewer">👁️</div>
+      <div style="flex:1">
+        <div class="auth-role viewer">Viewer</div>
+        <div class="auth-desc">Watch live scores and browse fixtures</div>
+      </div>
+      <div class="auth-badge viewer">READ ONLY</div>
+    </div>
+  </div>
+  <div style="margin-top:32px;font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;line-height:1.8;">
+    Demo mode · No password required<br>In production, connect Firebase Auth
+  </div>
+</div>
+
+<!-- ════ APP ════ -->
+<div id="app" style="display:none;">
+
+  <div class="top-bar">
+    <div class="top-bar-row">
+      <div class="app-logo">🏸</div>
+      <div class="app-name">SHUTTLETRACK</div>
+      <div class="live-indicator" id="live-indicator" style="display:none;">
+        <div class="live-dot"></div>
+        <span class="live-count" id="live-count">0 LIVE</span>
+      </div>
+      <div class="role-badge" id="role-badge" onclick="logout()">LOGOUT</div>
+    </div>
+    <div class="tournament-strip" id="tournament-strip"></div>
+  </div>
+
+  <div class="content" id="main-content">
+
+    <!-- HOME -->
+    <div id="view-home" class="page active">
+      <div id="home-content"></div>
+    </div>
+
+    <!-- LEAGUES -->
+    <div id="view-leagues" class="page">
+      <div class="inner-tabs">
+        <button class="inner-tab active" onclick="showInner('info')">Info</button>
+        <button class="inner-tab" onclick="showInner('matches')">Matches</button>
+        <button class="inner-tab" onclick="showInner('bracket')">Bracket</button>
+        <button class="inner-tab" onclick="showInner('standings')">Standings</button>
+      </div>
+      <div id="inner-info" class="page active"></div>
+      <div id="inner-matches" class="page"></div>
+      <div id="inner-bracket" class="page"></div>
+      <div id="inner-standings" class="page"></div>
+    </div>
+
+    <!-- FAVORITES -->
+    <div id="view-favorites" class="page">
+      <div class="sec-head">Starred Matches</div>
+      <div id="fav-list"></div>
+      <div id="fav-empty" class="empty-state" style="display:none;">
+        <div class="empty-icon">⭐</div>
+        <div class="empty-title">No Favorites Yet</div>
+        <div class="empty-desc">Tap the star on any match card to save it here.</div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="view-settings" class="page">
+      <div style="padding:20px 16px;">
+        <div style="font-family:var(--cond);font-size:28px;font-weight:800;color:var(--yellow);margin-bottom:4px;">Settings</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:24px;">App preferences</div>
+        <div style="background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:12px;">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+            <div style="font-family:var(--cond);font-size:14px;font-weight:700;margin-bottom:2px;">Signed in as</div>
+            <div style="font-size:13px;color:var(--muted);" id="settings-role-label">—</div>
+          </div>
+          <div style="padding:14px 16px;cursor:pointer;" onclick="logout()">
+            <div style="font-family:var(--cond);font-size:14px;font-weight:700;color:var(--red);">Sign Out</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Return to login screen</div>
+          </div>
+        </div>
+        <div style="background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:16px;">
+          <div style="font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">Tech Stack</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <span style="padding:4px 10px;border-radius:6px;background:rgba(59,143,232,.12);border:1px solid rgba(59,143,232,.3);font-family:var(--mono);font-size:11px;color:var(--blue2);">React.js</span>
+            <span style="padding:4px 10px;border-radius:6px;background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.3);font-family:var(--mono);font-size:11px;color:var(--yellow);">Firebase</span>
+            <span style="padding:4px 10px;border-radius:6px;background:rgba(10,180,204,.1);border:1px solid rgba(10,180,204,.3);font-family:var(--mono);font-size:11px;color:var(--cyan);">Firestore</span>
+            <span style="padding:4px 10px;border-radius:6px;background:rgba(15,186,129,.1);border:1px solid rgba(15,186,129,.3);font-family:var(--mono);font-size:11px;color:var(--green);">Tailwind</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ADMIN FAB -->
+  <button class="admin-fab" id="admin-fab" onclick="openCreateModal()" style="display:none;" title="Create Fixture">＋</button>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="nav-indicator" id="nav-indicator" style="width:25%;left:0;"></div>
+    <button class="nav-btn active" onclick="switchView('home',0)" id="nav-home"><span class="nav-icon">🏠</span>Home</button>
+    <button class="nav-btn" onclick="switchView('leagues',1)" id="nav-leagues"><span class="nav-icon">🏆</span>Leagues</button>
+    <button class="nav-btn" onclick="switchView('favorites',2)" id="nav-favorites"><span class="nav-icon">⭐</span>Favorites</button>
+    <button class="nav-btn" onclick="switchView('settings',3)" id="nav-settings"><span class="nav-icon">⚙️</span>Settings</button>
+  </div>
+</div>
+
+<!-- ════ MATCH DETAIL MODAL ════ -->
+<div class="modal-overlay" id="match-modal" onclick="closeMatchModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="match-modal-title">Match Detail</div>
+      <button class="modal-close" onclick="closeMatchModalDirect()">✕</button>
+    </div>
+    <div class="modal-body" id="match-modal-body"></div>
+  </div>
+</div>
+
+<!-- ════ CREATE FIXTURE MODAL ════ -->
+<div class="modal-overlay" id="create-modal" onclick="closeCreateModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Create Fixture</div>
+      <button class="modal-close" onclick="closeCreateModalDirect()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Tournament</label>
+        <select class="form-select" id="cf-tournament"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Round</label>
+        <select class="form-select" id="cf-round">
+          <option value="1">Round of 16</option>
+          <option value="2">Quarter Final</option>
+          <option value="3">Semi Final</option>
+          <option value="4">Final</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Player 1 Name</label>
+          <input class="form-input" id="cf-p1" placeholder="e.g. Lee Nam-joo"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Player 2 Name</label>
+          <input class="form-input" id="cf-p2" placeholder="e.g. Chen Long"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Court</label>
+          <select class="form-select" id="cf-court">
+            <option>Court 1</option><option>Court 2</option><option>Court 3</option><option>Court 4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Start Time</label>
+          <input class="form-input" id="cf-time" type="time" value="10:00"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="cf-status">
+          <option value="scheduled">Scheduled</option>
+          <option value="live">Live</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="createFixture()" style="margin-top:8px;">Create Fixture</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CONFIRM DELETE ════ -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">Delete Fixture</div>
+    <div class="confirm-desc" id="confirm-desc">Are you sure you want to delete this match? This cannot be undone.</div>
+    <div class="confirm-btns">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let currentUser = null; // { role: 'admin' | 'viewer', name: string }
+let activeTournament = null;
+let activeView = 'home';
+let activeInner = 'info';
+let openMatchId = null;
+let pendingDeleteId = null;
+let favorites = new Set();
+let matchIdCounter = 1;
+
+// ── DB (mirrors Firestore schema, starts empty) ──
+const db = {
+  tournaments: [
+    { id: 't1', name: 'BWF World Championship 2025', status: 'live', type: 'single_elimination', startDate: '2025-08-12', location: 'Tokyo, Japan', courts: 4 },
+    { id: 't2', name: 'Asia Open 2025', status: 'upcoming', type: 'round_robin', startDate: '2025-09-02', location: 'Seoul, Korea', courts: 3 },
+    { id: 't3', name: 'City League Finals', status: 'completed', type: 'single_elimination', startDate: '2025-07-01', location: 'Jakarta, Indonesia', courts: 2 },
+  ],
+  matches: [],   // ← starts empty
+  players: {}    // auto-generated from fixtures
+};
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const isAdmin = () => currentUser?.role === 'admin';
+const getMatch = id => db.matches.find(m => m.id === id);
+const getTournament = id => db.tournaments.find(t => t.id === id);
+const liveMatches = () => db.matches.filter(m => m.status === 'live');
+const roundName = r => (['','R16','QF','SF','Final'])[r] || `Round ${r}`;
+const avatarBg = c => c + '28';
+const COLORS = ['#2d7dd2','#0ab4cc','#f5c518','#8b5cf6','#0fba81','#f07020','#e8394a','#64748b','#e879f9','#a3e635'];
+let colorIdx = 0;
+function getPlayerColor(name) {
+  if (!db.players[name]) { db.players[name] = { color: COLORS[colorIdx % COLORS.length], rank: Object.keys(db.players).length + 1 }; colorIdx++; }
+  return db.players[name].color;
+}
+function getInitials(name) { return name.trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+
+function showToast(msg, color='var(--green)') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.background = color;
+  t.style.color = (color === 'var(--green)' || color === 'var(--yellow)') ? '#000' : '#fff';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ══════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════
+function login(role) {
+  currentUser = { role, name: role === 'admin' ? 'Tournament Admin' : 'Guest Viewer' };
+  $('auth-screen').style.display = 'none';
+  $('app').style.display = 'flex';
+  const badge = $('role-badge');
+  badge.textContent = role === 'admin' ? '👑 ADMIN' : '👁 VIEWER';
+  badge.className = `role-badge ${role}`;
+  $('settings-role-label').textContent = role === 'admin' ? '👑 Admin — Full access' : '👁 Viewer — Read only';
+  $('admin-fab').style.display = isAdmin() ? 'flex' : 'none';
+  activeTournament = db.tournaments[0].id;
+  renderAll();
+}
+
+function logout() {
+  currentUser = null;
+  $('auth-screen').style.display = 'flex';
+  $('app').style.display = 'none';
+  switchView('home', 0);
+  showToast('Signed out', 'var(--muted)');
+}
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+function switchView(view, idx) {
+  document.querySelectorAll('.page[id^="view-"]').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  $(`view-${view}`).classList.add('active');
+  $(`nav-${view}`).classList.add('active');
+  $('nav-indicator').style.left = (idx * 25) + '%';
+  activeView = view;
+  if (view === 'leagues') renderLeagueView();
+  if (view === 'favorites') renderFavorites();
+  if (view === 'home') renderHome();
+}
+
+function showInner(tab) {
+  document.querySelectorAll('.inner-tabs .inner-tab').forEach((t,i) => {
+    const tabs = ['info','matches','bracket','standings'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  ['info','matches','bracket','standings'].forEach(t => {
+    $(`inner-${t}`).classList.toggle('active', t === tab);
+  });
+  activeInner = tab;
+}
+
+// ══════════════════════════════════════════════
+// TOURNAMENT STRIP
+// ══════════════════════════════════════════════
+function renderTournamentStrip() {
+  const colors = { live:'#e8394a', upcoming:'#2d7dd2', completed:'#0fba81' };
+  $('tournament-strip').innerHTML = db.tournaments.map(t => `
+    <div class="t-chip ${t.id===activeTournament?'active':''}" onclick="selectTournament('${t.id}')">
+      <div class="t-dot" style="background:${t.id===activeTournament?'#000':colors[t.status]};"></div>
+      ${t.name.split(' ').slice(0,2).join(' ')}
+    </div>`).join('');
+  const live = liveMatches();
+  const li = $('live-indicator');
+  li.style.display = live.length ? 'flex' : 'none';
+  if (live.length) $('live-count').textContent = live.length + ' LIVE';
+}
+
+function selectTournament(tid) {
+  activeTournament = tid;
+  renderTournamentStrip();
+  if (activeView === 'leagues') renderLeagueView();
+}
+
+// ══════════════════════════════════════════════
+// RENDER MATCH CARD
+// ══════════════════════════════════════════════
+function renderMatchCard(m) {
+  const isLive = m.status === 'live';
+  const isDone = m.status === 'finished';
+  const isFav = favorites.has(m.id);
+  const t = getTournament(m.tournamentId);
+  return `
+    <div class="match-card ${isLive?'live-card':''}" onclick="openMatch('${m.id}')">
+      <div class="card-header">
+        <span class="court">${m.court} · ${t?t.name.split(' ').slice(0,2).join(' '):''}</span>
+        <span class="round-tag">${roundName(m.round)}</span>
+        ${isLive?'<span class="live-badge">LIVE</span>':''}
+        ${isDone?'<span class="finished-badge">FT</span>':''}
+        ${m.status==='scheduled'?`<span class="scheduled-badge">${m.startTime}</span>`:''}
+        <button class="fav-btn" onclick="toggleFav(event,'${m.id}')" style="color:${isFav?'var(--yellow)':'var(--muted)'};">${isFav?'⭐':'☆'}</button>
+        ${isAdmin()?`<button class="del-btn" onclick="askDelete(event,'${m.id}')">🗑</button>`:''}
+      </div>
+      <div class="card-body">
+        <div class="player-side">
+          <div class="p-avatar" style="background:${avatarBg(m.player1.color)};color:${m.player1.color}">${m.player1.initials}</div>
+          <div class="p-info">
+            <div class="p-name">${m.player1.name}</div>
+            <div class="p-rank">${db.players[m.player1.name]?'#'+db.players[m.player1.name].rank:'Player'}</div>
+          </div>
+        </div>
+        <div class="score-center" id="sc-${m.id}">
+          <div class="score-main">${m.status==='scheduled'?'vs':`${m.player1.score} – ${m.player2.score}`}</div>
+          ${m.sets.length>1?`<div class="score-set">${m.sets.map(s=>`${s.p1}-${s.p2}`).join(' / ')}</div>`:''}
+        </div>
+        <div class="player-side right">
+          <div class="p-info">
+            <div class="p-name">${m.player2.name}</div>
+            <div class="p-rank">${db.players[m.player2.name]?'#'+db.players[m.player2.name].rank:'Player'}</div>
+          </div>
+          <div class="p-avatar" style="background:${avatarBg(m.player2.color)};color:${m.player2.color}">${m.player2.initials}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// HOME VIEW
+// ══════════════════════════════════════════════
+function renderHome() {
+  const live = liveMatches();
+  const all = db.matches;
+  let html = '';
+
+  if (all.length === 0) {
+    html = `
+      <div class="home-hero">
+        <div class="home-hero-title">Welcome to ShuttleTrack</div>
+        <div class="home-hero-sub">No fixtures yet.${isAdmin()?'<br>Tap the <strong style="color:var(--yellow)">＋</strong> button to create your first fixture.':'<br>Check back once the admin adds fixtures.'}</div>
+      </div>`;
+  } else {
+    if (live.length) {
+      const m = live[0];
+      html += `
+        <div style="margin:12px;background:linear-gradient(135deg,#1a0d20,#0d1a2e);border:1px solid rgba(232,57,74,.35);border-radius:14px;padding:16px;cursor:pointer;position:relative;overflow:hidden;" onclick="openMatch('${m.id}')">
+          <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 70% 50%,rgba(232,57,74,.08),transparent 70%);"></div>
+          <div style="font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--red);display:flex;align-items:center;gap:6px;margin-bottom:12px;position:relative;">
+            <div class="live-dot"></div>FEATURED LIVE · ${m.court}
+          </div>
+          <div style="display:flex;align-items:center;position:relative;">
+            <div style="flex:1;">
+              <div style="font-family:var(--cond);font-size:20px;font-weight:800;color:${m.player1.color}">${m.player1.name}</div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--muted);">#${db.players[m.player1.name]?.rank||'?'}</div>
+            </div>
+            <div style="font-family:var(--cond);font-size:48px;font-weight:800;color:var(--yellow);letter-spacing:4px;padding:0 12px;flex-shrink:0;" id="feat-score">${m.player1.score} – ${m.player2.score}</div>
+            <div style="flex:1;text-align:right;">
+              <div style="font-family:var(--cond);font-size:20px;font-weight:800;color:${m.player2.color}">${m.player2.name}</div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--muted);">#${db.players[m.player2.name]?.rank||'?'}</div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--muted);position:relative;">${roundName(m.round)} · Tap for detail</div>
+        </div>`;
+    }
+    const others = live.length ? db.matches.filter(m2=>m2.id!==live[0].id) : db.matches;
+    if (others.length) {
+      html += `<div class="sec-head">All Fixtures</div>` + others.map(renderMatchCard).join('');
+    }
+  }
+  $('home-content').innerHTML = html;
+  renderTournamentStrip();
+}
+
+// ══════════════════════════════════════════════
+// LEAGUE VIEW
+// ══════════════════════════════════════════════
+function renderLeagueView() {
+  renderInfo(activeTournament);
+  renderMatches(activeTournament);
+  renderBracket(activeTournament);
+  renderStandings(activeTournament);
+}
+
+function renderInfo(tid) {
+  const t = getTournament(tid);
+  const tm = db.matches.filter(m => m.tournamentId === tid);
+  const live = tm.filter(m => m.status==='live').length;
+  const done = tm.filter(m => m.status==='finished').length;
+  const players = [...new Set(tm.flatMap(m=>[m.player1.name,m.player2.name]))];
+  $('inner-info').innerHTML = `
+    <div class="info-hero">
+      <h2>${t.name}</h2>
+      <p style="font-size:13px;color:var(--text2);line-height:1.5;">${t.location} · ${t.type.replace('_',' ').replace(/\b\w/g,c=>c.toUpperCase())}</p>
+      <div class="info-meta">
+        <div class="meta-pill">📅 ${t.startDate}</div>
+        <div class="meta-pill">🏟 ${t.courts} Courts</div>
+        <div class="meta-pill" style="color:${t.status==='live'?'var(--red)':t.status==='upcoming'?'var(--blue2)':'var(--green)'}">● ${t.status.toUpperCase()}</div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-num">${tm.length}</div><div class="stat-label">Fixtures</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--red)">${live}</div><div class="stat-label">Live</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--green)">${done}</div><div class="stat-label">Done</div></div>
+    </div>
+    ${players.length ? `
+      <div class="sec-head">Players (${players.length})</div>
+      ${players.map(name=>{
+        const c = db.players[name]?.color||'#64748b';
+        return `<div style="margin:0 12px 6px;background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:11px 14px;display:flex;align-items:center;gap:10px;">
+          <div class="p-avatar" style="background:${avatarBg(c)};color:${c};width:34px;height:34px;font-size:13px;">${getInitials(name)}</div>
+          <div style="flex:1;font-family:var(--cond);font-size:15px;font-weight:700;">${name}</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);">#${db.players[name]?.rank||'?'}</div>
+        </div>`;
+      }).join('')}` : `<div class="empty-state" style="padding:32px 24px;"><div class="empty-desc">No players yet. Create a fixture to add players.</div></div>`}
+  `;
+}
+
+function renderMatches(tid) {
+  const tm = db.matches.filter(m => m.tournamentId === tid);
+  const live = tm.filter(m=>m.status==='live');
+  const sched = tm.filter(m=>m.status==='scheduled');
+  const done = tm.filter(m=>m.status==='finished');
+  let html = '';
+  if (!tm.length) {
+    html = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No Fixtures</div><div class="empty-desc">${isAdmin()?'Tap ＋ to create the first fixture for this tournament.':'No fixtures have been created yet.'}</div></div>`;
+  } else {
+    if (live.length) html += `<div class="sec-head">🔴 Live Now</div>`+live.map(renderMatchCard).join('');
+    if (sched.length) html += `<div class="sec-head">⏰ Upcoming</div>`+sched.map(renderMatchCard).join('');
+    if (done.length) html += `<div class="sec-head">✅ Completed</div>`+done.map(renderMatchCard).join('');
+  }
+  $('inner-matches').innerHTML = html;
+}
+
+function renderBracket(tid) {
+  const tm = db.matches.filter(m => m.tournamentId === tid);
+  if (!tm.length) { $('inner-bracket').innerHTML = `<div class="empty-state"><div class="empty-icon">🏆</div><div class="empty-title">No Bracket Yet</div><div class="empty-desc">Create fixtures to build the bracket.</div></div>`; return; }
+  const rounds = {};
+  tm.forEach(m => { if (!rounds[m.round]) rounds[m.round]=[]; rounds[m.round].push(m); });
+  let html = `<div class="bracket-scroll"><div class="bracket-grid">`;
+  Object.keys(rounds).sort((a,b)=>a-b).forEach(r => {
+    html += `<div><div class="round-title">${roundName(parseInt(r))}</div>`;
+    rounds[r].forEach(m => {
+      const p1w = m.status==='finished' && m.player1.score>m.player2.score;
+      const p2w = m.status==='finished' && m.player2.score>m.player1.score;
+      html += `<div class="b-match ${m.status==='live'?'live-bm':''}" onclick="openMatch('${m.id}')">
+        <div class="b-player ${p1w?'winner':p2w?'loser':''}">
+          <div class="b-seed" style="background:${avatarBg(m.player1.color)};color:${m.player1.color};">${db.players[m.player1.name]?.rank||'?'}</div>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.player1.name.split(' ').pop()}</span>
+          ${m.status!=='scheduled'?`<span class="b-score">${m.player1.score}</span>`:''}
+        </div>
+        <div class="b-player ${p2w?'winner':p1w?'loser':''}">
+          <div class="b-seed" style="background:${avatarBg(m.player2.color)};color:${m.player2.color};">${db.players[m.player2.name]?.rank||'?'}</div>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.player2.name.split(' ').pop()}</span>
+          ${m.status!=='scheduled'?`<span class="b-score">${m.player2.score}</span>`:''}
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  $('inner-bracket').innerHTML = html;
+}
+
+function renderStandings(tid) {
+  const tm = db.matches.filter(m => m.tournamentId===tid && m.status==='finished');
+  if (!tm.length) { $('inner-standings').innerHTML=`<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">No Results Yet</div><div class="empty-desc">Standings will appear once matches are completed.</div></div>`; return; }
+  const pts = {};
+  tm.forEach(m => {
+    [m.player1.name, m.player2.name].forEach(n => { if (!pts[n]) pts[n]={name:n,w:0,l:0,pts:0}; });
+    const w = m.player1.score>m.player2.score ? m.player1.name : m.player2.name;
+    const l = w===m.player1.name ? m.player2.name : m.player1.name;
+    pts[w].w++; pts[w].pts+=3;
+    pts[l].l++; pts[l].pts+=1;
+  });
+  const sorted = Object.values(pts).sort((a,b)=>b.pts-a.pts||b.w-a.w);
+  const pc = i => i===0?'top1':i===1?'top2':i===2?'top3':'';
+  $('inner-standings').innerHTML = `
+    <div style="padding:8px 12px 0;">
+      <div class="st-header"><span>#</span><span>Player</span><span style="text-align:center">W</span><span style="text-align:center">L</span><span style="text-align:center">Pts</span><span style="text-align:center">Rk</span></div>
+      ${sorted.map((e,i)=>{
+        const c = db.players[e.name]?.color||'#64748b';
+        return `<div class="st-row ${pc(i)}">
+          <div class="st-pos">${i+1}</div>
+          <div class="st-pinfo"><div class="st-av" style="background:${avatarBg(c)};color:${c}">${getInitials(e.name)}</div><div class="st-name">${e.name.split(' ').pop()}</div></div>
+          <div class="st-stat w">${e.w}</div>
+          <div class="st-stat l">${e.l}</div>
+          <div class="st-stat p">${e.pts}</div>
+          <div class="st-stat">${db.players[e.name]?'#'+db.players[e.name].rank:'—'}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// FAVORITES
+// ══════════════════════════════════════════════
+function toggleFav(e, id) {
+  e.stopPropagation();
+  if (favorites.has(id)) { favorites.delete(id); showToast('Removed from favorites','var(--muted)'); }
+  else { favorites.add(id); showToast('⭐ Saved to favorites','var(--yellow)'); }
+  renderAll();
+}
+
+function renderFavorites() {
+  if (!favorites.size) {
+    $('fav-list').innerHTML='';
+    $('fav-empty').style.display='block';
+  } else {
+    $('fav-empty').style.display='none';
+    $('fav-list').innerHTML=[...favorites].map(id=>{const m=getMatch(id);return m?renderMatchCard(m):'';}).join('');
+  }
+}
+
+// ══════════════════════════════════════════════
+// MATCH DETAIL MODAL
+// ══════════════════════════════════════════════
+function openMatch(id) {
+  const m = getMatch(id);
+  if (!m) return;
+  openMatchId = id;
+  const isLive = m.status==='live';
+  const isDone = m.status==='finished';
+  const isFav = favorites.has(id);
+  $('match-modal-title').innerHTML = `${m.court} <span style="font-size:13px;color:var(--muted);font-weight:400;">· ${roundName(m.round)}</span>`;
+
+  const setsHtml = m.sets.length ? `
+    <div class="sets-detail">
+      <div class="sets-title">SET SCORES</div>
+      ${m.sets.map((s,i)=>`<div class="set-row"><span class="set-label">Set ${i+1}</span><span class="set-score"><span class="${s.p1>s.p2?'win':''}">${s.p1}</span><span style="color:var(--muted);margin:0 6px;">–</span><span class="${s.p2>s.p1?'win':''}">${s.p2}</span></span></div>`).join('')}
+    </div>` : '';
+
+  // Admin controls: only when live
+  const adminHtml = isAdmin() && isLive ? `
+    <div style="margin-top:16px;">
+      <div class="admin-section-title">Admin — Update Score</div>
+      <div class="score-btns">
+        <button class="score-btn p1" onclick="addPoint('${id}',1)">＋1 ${m.player1.name.split(' ').pop()}</button>
+        <button class="score-btn p2" onclick="addPoint('${id}',2)">＋1 ${m.player2.name.split(' ').pop()}</button>
+      </div>
+      <button onclick="endMatch('${id}')" style="margin-top:8px;" class="btn btn-ghost">🏁 End Match</button>
+    </div>` : '';
+
+  // Admin: mark scheduled as live
+  const startHtml = isAdmin() && m.status==='scheduled' ? `
+    <div style="margin-top:16px;">
+      <div class="admin-section-title">Admin Controls</div>
+      <button onclick="startMatch('${id}')" class="btn" style="background:rgba(232,57,74,.15);color:var(--red);border:1px solid rgba(232,57,74,.4);">🔴 Start Match (Go Live)</button>
+    </div>` : '';
+
+  $('match-modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;">
+      ${isLive?'<span class="live-badge">LIVE</span>':''}
+      ${isDone?'<span style="color:var(--green);font-family:var(--cond);font-size:12px;font-weight:700;">FINISHED</span>':''}
+      <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">${m.startTime}</span>
+    </div>
+    <div class="score-display">
+      <div style="display:flex;justify-content:center;gap:16px;margin-bottom:14px;">
+        <div class="p-avatar" style="width:52px;height:52px;font-size:18px;background:${avatarBg(m.player1.color)};color:${m.player1.color}">${m.player1.initials}</div>
+        <div class="p-avatar" style="width:52px;height:52px;font-size:18px;background:${avatarBg(m.player2.color)};color:${m.player2.color}">${m.player2.initials}</div>
+      </div>
+      <div class="score-big" id="modal-score">${m.status==='scheduled'?'vs':`${m.player1.score} – ${m.player2.score}`}</div>
+      <div class="score-names"><span style="color:${m.player1.color}">${m.player1.name}</span><span style="color:${m.player2.color}">${m.player2.name}</span></div>
+    </div>
+    ${setsHtml}
+    <button onclick="toggleFavModal('${id}')" style="width:100%;margin-top:14px;padding:11px;border-radius:10px;border:1px solid ${isFav?'rgba(245,197,24,.5)':'var(--border)'};background:${isFav?'var(--yellow-dim)':'var(--s2)'};color:${isFav?'var(--yellow)':'var(--muted)'};font-family:var(--cond);font-size:14px;font-weight:700;cursor:pointer;">
+      ${isFav?'⭐ Saved':'☆ Save Match'}
+    </button>
+    ${startHtml}
+    ${adminHtml}
+  `;
+  $('match-modal').classList.add('open');
+}
+
+function closeMatchModal(e) { if(e.target===$('match-modal')) closeMatchModalDirect(); }
+function closeMatchModalDirect() { $('match-modal').classList.remove('open'); openMatchId=null; }
+
+function startMatch(id) {
+  const m = getMatch(id);
+  if (!m || !isAdmin()) return;
+  m.status = 'live';
+  m.sets = [{p1:0,p2:0}];
+  showToast('🔴 Match is now LIVE','var(--red)');
+  closeMatchModalDirect();
+  renderAll();
+}
+
+function addPoint(id, player) {
+  const m = getMatch(id);
+  if (!m || !isAdmin()) return;
+  if (player===1) m.player1.score++; else m.player2.score++;
+  if (!m.sets.length) m.sets.push({p1:0,p2:0});
+  const cur = m.sets[m.sets.length-1];
+  if (player===1) cur.p1++; else cur.p2++;
+  if ((cur.p1>=21||cur.p2>=21) && Math.abs(cur.p1-cur.p2)>=2) m.sets.push({p1:0,p2:0});
+  openMatch(id);
+  syncScoreInList(m);
+  showToast(`Point: ${player===1?m.player1.name.split(' ').pop():m.player2.name.split(' ').pop()}`,'var(--yellow)');
+}
+
+function endMatch(id) {
+  const m = getMatch(id);
+  if (!m || !isAdmin()) return;
+  m.status = 'finished';
+  const winner = m.player1.score>m.player2.score ? m.player1.name : m.player2.name;
+  closeMatchModalDirect();
+  renderAll();
+  showToast(`${winner.split(' ').pop()} wins! 🏸`);
+}
+
+function syncScoreInList(m) {
+  const el = $(`sc-${m.id}`);
+  if (!el) return;
+  const main = el.querySelector('.score-main');
+  if (main) { main.textContent=`${m.player1.score} – ${m.player2.score}`; main.classList.add('updated'); setTimeout(()=>main.classList.remove('updated'),600); }
+  const setEl = el.querySelector('.score-set');
+  if (setEl) setEl.textContent = m.sets.map(s=>`${s.p1}-${s.p2}`).join(' / ');
+  const feat = $('feat-score');
+  if (feat && liveMatches()[0]?.id===m.id) feat.textContent=`${m.player1.score} – ${m.player2.score}`;
+}
+
+function toggleFavModal(id) {
+  if(favorites.has(id)){favorites.delete(id);showToast('Removed','var(--muted)');}
+  else{favorites.add(id);showToast('⭐ Saved','var(--yellow)');}
+  openMatch(id);
+}
+
+// ══════════════════════════════════════════════
+// CREATE FIXTURE
+// ══════════════════════════════════════════════
+function openCreateModal() {
+  if (!isAdmin()) return;
+  // populate tournament select
+  $('cf-tournament').innerHTML = db.tournaments.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  if (activeTournament) $('cf-tournament').value = activeTournament;
+  $('cf-p1').value=''; $('cf-p2').value='';
+  $('create-modal').classList.add('open');
+}
+function closeCreateModal(e) { if(e.target===$('create-modal')) closeCreateModalDirect(); }
+function closeCreateModalDirect() { $('create-modal').classList.remove('open'); }
+
+function createFixture() {
+  if (!isAdmin()) return;
+  const tid = $('cf-tournament').value;
+  const round = parseInt($('cf-round').value);
+  const p1name = $('cf-p1').value.trim();
+  const p2name = $('cf-p2').value.trim();
+  const court = $('cf-court').value;
+  const time = $('cf-time').value || '10:00';
+  const status = $('cf-status').value;
+
+  if (!p1name || !p2name) { showToast('Enter both player names','var(--red)'); return; }
+  if (p1name.toLowerCase()===p2name.toLowerCase()) { showToast('Players must be different','var(--red)'); return; }
+
+  const c1 = getPlayerColor(p1name);
+  const c2 = getPlayerColor(p2name);
+
+  const match = {
+    id: 'm' + (++matchIdCounter) + Date.now(),
+    tournamentId: tid,
+    player1: { id:'p'+p1name, name:p1name, initials:getInitials(p1name), color:c1, score:0 },
+    player2: { id:'p'+p2name, name:p2name, initials:getInitials(p2name), color:c2, score:0 },
+    status, court, startTime:time, round, sets: status==='live'?[{p1:0,p2:0}]:[]
+  };
+
+  db.matches.push(match);
+  closeCreateModalDirect();
+  renderAll();
+  showToast('Fixture created! 🏸','var(--yellow)');
+}
+
+// ══════════════════════════════════════════════
+// DELETE FIXTURE
+// ══════════════════════════════════════════════
+function askDelete(e, id) {
+  e.stopPropagation();
+  if (!isAdmin()) return;
+  const m = getMatch(id);
+  pendingDeleteId = id;
+  $('confirm-desc').textContent = `Delete "${m.player1.name} vs ${m.player2.name}"? This cannot be undone.`;
+  $('confirm-overlay').classList.add('open');
+}
+function closeConfirm() { $('confirm-overlay').classList.remove('open'); pendingDeleteId=null; }
+function confirmDelete() {
+  if (!pendingDeleteId || !isAdmin()) { closeConfirm(); return; }
+  db.matches = db.matches.filter(m=>m.id!==pendingDeleteId);
+  favorites.delete(pendingDeleteId);
+  if (openMatchId===pendingDeleteId) closeMatchModalDirect();
+  closeConfirm();
+  renderAll();
+  showToast('Fixture deleted','var(--muted)');
+}
+
+// ══════════════════════════════════════════════
+// RENDER ALL
+// ══════════════════════════════════════════════
+function renderAll() {
+  renderTournamentStrip();
+  if (activeView==='home') renderHome();
+  if (activeView==='leagues') renderLeagueView();
+  if (activeView==='favorites') renderFavorites();
+}
+</script>
+</body>
+</html>
